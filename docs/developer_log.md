@@ -59,3 +59,67 @@ Create a high-level design with these components.
 `system_monitoring_event`,
 `user_profile_event`,
 `user_login_event`
+
+#### Event_type payloads
+
+`transaction_authorizer_event` 
+```
+    transaction_id : string,
+    account_id     : string,
+    tran_amount    : integer,
+    currency       : string
+```
+`system_monitoring_event`
+```
+    metric_name : string
+    metric_id   : integer
+    resource_id : string
+```
+`user_login_event`
+```
+    user_id         : integer
+    login_timestamp : ISO-8601 timestamp
+    status          : string
+    device_type     : string
+```
+`user_profile_event`
+```
+    user_id     : integer
+    user_action : string
+```
+
+
+#### Structural Validation Rules
+
+- Malformed JSON → Structural failure
+- Required fields and data types:
+  - `event_id` → string
+  - `event_type` → string
+  - `event_timestamp` → valid ISO-8601 timestamp
+  - `producer_id` → string
+  - `target_client_id` → string
+  - `event_payload` → object
+- Event-specific payloads must confined to the schema defined for the event_type.
+
+#### Business Rules Validation
+
+- transaction_authorizer_event:
+    tran_amount > 0
+
+- system_monitoring_event:
+    metric_id > 0
+
+- user_login_event:
+    status - {SUCCESS, FAILURE}
+
+- user_profile_event:
+   user_action - {signup, profile_update, delete}
+
+
+## Phase 2 Python setup
+
+- Virtual env setup
+- requirements install
+- create structural_validation.py to validate for structural errors
+
+
