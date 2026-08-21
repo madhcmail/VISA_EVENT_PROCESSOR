@@ -46,7 +46,6 @@ valid_event = {
         }
     }
 
-
 test_cases = [( "Structurally Invalid", structurally_invalid_event,"DLQ",None,None),
     ("Business Invalid",business_invalid_event,"DYNAMODB","INVALID","NON_POSITIVE_TRANSACTION_AMOUNT"),
     ("Completely Valid",valid_event,"DYNAMODB","VALID","VALID_RECORD")]
@@ -56,12 +55,27 @@ test_cases = [( "Structurally Invalid", structurally_invalid_event,"DLQ",None,No
         test_cases
         )
 
-def test_process_event(test_name,event,expected_destination,expected_status,expected_reason):
+def test_process_event(test_name,event,expected_destination,expected_status,expected_reason,monkeypatch):
+    persisted_events = []
+    def mock_persist_event(event):
+        persisted_events.append(event)
+    monkeypatch.setattr("processor.event_processor.persist_event",mock_persist_event)
     result = process_event(event)
-
+    # Verify routing decision.
     assert result["destination"] == expected_destination
 
     if expected_destination == "DYNAMODB":
+        # Verify validation result.
         assert result["validation_status"] == expected_status
         assert result["validation_reason"] == expected_reason
+        # Verify that the enriched event was persisted.
+        assert len(persisted_events) == 1
+        persisted_event = persisted_events[0]
 
+        assert persisted_event["validation_status"] == expected_status
+        assert persisted_event["validation_reason"] == expected_reason
+        assert "processed_timestamp" in persisted_event
+
+    else:
+        # Structurally invalid events should not be persisted.
+        assert len(persisted_events) == 0

@@ -154,3 +154,10 @@ validation_reason = "NON_POSITIVE_TRANSACTION_AMOUNT"
     `validation_reason`
 
 - partition_key: `target_client_id`
+
+- Processing/audit metadata
+    `validation_status`
+    `validation_reason`
+    `processed_timestamp`
+    
+
