@@ -37,7 +37,7 @@ Create a high-level design with these components.
 
 
 
-## Phase 1 Define Event Contract
+## Phase 1 Define Event Contract [Completed]
 
 - Define a common event fields across all event_types
 - Define Event_types 
@@ -116,10 +116,41 @@ Create a high-level design with these components.
    user_action - {signup, profile_update, delete}
 
 
-## Phase 2 Python setup
+## Phase 2 Python setup [Completed]
 
 - Virtual env setup
 - requirements install
 - create structural_validation.py to validate for structural errors
+- Creates business rules validator 
+- imported pytest and written the validation tests.
 
+## Phase 3 Create Event_processor orchestrator to corordinate both validators 
+- create processor/event_processor.py
+- if structural_validataor is SUCCESS -> push the event to business_rules_validation
+- if structural_validation is FAILED -> route the event to dlq 
 
+- if business_rules_validation is SUCCEEDED -> persist the event to dynamoDB with validation_status="VALID" and validation_reason="VALID_RECORD"
+- if business_rules_validation is FAILED -> push the event to dynamoDB with validation_status="INVALID" and bvalidation_status=<business_rule>
+```
+
+validation_status = "VALID"
+validation_reason = "VALID_RECORD"
+
+validation_status = "INVALID"
+validation_reason = "NON_POSITIVE_TRANSACTION_AMOUNT"
+```
+
+## Phase 4 - Define what fields we should persist in the DynamoDB
+
+- need to create a table `event_records`
+- columns: 
+    `event_id`, 
+    `event_type`, 
+    `event_timestamp`, 
+    `producer_id`, 
+    `target_client_id`,
+    `event_payload`,
+    `validation_status`
+    `validation_reason`
+
+- partition_key: `target_client_id`
