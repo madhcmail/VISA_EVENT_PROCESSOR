@@ -155,9 +155,16 @@ validation_reason = "NON_POSITIVE_TRANSACTION_AMOUNT"
 
 - partition_key: `target_client_id`
 
+
+# Aug 21st
+
 - Processing/audit metadata
     `validation_status`
     `validation_reason`
     `processed_timestamp`
     
+
+-   After testing found that DynamoDb put_item will overwite the event when another event uses the same partition key and there is nosort key. To uniquely identify the multiple events belongs to teh same client , we need to have sort_key as well. Both primary ky and sort key uniquely identifies the event.
+
+- `sort_key`: event_id
 
