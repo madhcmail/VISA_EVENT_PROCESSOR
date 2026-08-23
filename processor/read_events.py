@@ -14,7 +14,7 @@ table = dynamodb.Table(TABLE_NAME)
 response = table.query(
     KeyConditionExpression="target_client_id = :client_id",
     ExpressionAttributeValues={
-        ":client_id": "client-99"
+        ":client_id": "client-104"
     }
 )
 events = response.get("Items", [])
@@ -23,6 +23,7 @@ print(f"Found {len(events)} events")
 for event in events:
     print("Event ID:", event["event_id"])
     print("Event Type:", event["event_type"])
+    print("Target_Client_ID:",event["target_client_id"])
     print("Validation Status:", event["validation_status"])
     print("Validation Reason:", event["validation_reason"])
     

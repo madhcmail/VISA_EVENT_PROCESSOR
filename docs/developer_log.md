@@ -195,3 +195,24 @@ it align with the sender service ultimately route the events to their respective
 
 - docker-compose file is created with kafka and Dynamo deb installation. Along with pipeline setup.sh script
 is created which creates kafka source, dlq topic and dynamodb table.
+
+- Next is create event_producer.py , Tried to send few events to the topic and tested them successfully.
+- Let's try kafka consumer as well and see if we can read the produced messages.
+
+event_producer.py
+-   publishes normal events
+
+event_consumer.py
+-   consumes + orchestrates
+
+event_processor.py
+-   validates + decides destination
+
+dlq_producer.py
+-   publishes structurally invalid events
+
+persistence.py
+-   writes to DynamoDB
+
+-    The missing part is dlq_producer.py . Let's write a sample producer and if it works perfectly then 
+integrated it with event_consumer.py so the consumer routes events based on the destination returned by event_processor.py
