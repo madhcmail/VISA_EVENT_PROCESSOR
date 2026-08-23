@@ -168,3 +168,30 @@ validation_reason = "NON_POSITIVE_TRANSACTION_AMOUNT"
 
 - `sort_key`: event_id
 
+
+# Aug 22
+
+## Kafka Topics
+
+`events_incoming` : Topic containing events from multiple producers/evet types
+`events_dlq` : Stores events that are structurally invalid events.
+
+### partition_strategy
+
+`events_incoming`:
+
+- I initially thought to partition by event_date/event_type. If I use event_date all the events generated on that day
+will have same paratition.
+- If event_type is used as partition key then this would create low cardinality partitioning. All events of same type would
+go to same partition and can create partition_skew.
+
+Decision:
+  - Partition by `target_client_id` with partition count set to 3 so that events coming from 
+partitcular client will go to same partition and this ensures ordering with in that partition. Also,
+it align with the sender service ultimately route the events to their respective clients.
+
+
+### Infra setup
+
+- docker-compose file is created with kafka and Dynamo deb installation. Along with pipeline setup.sh script
+is created which creates kafka source, dlq topic and dynamodb table.
