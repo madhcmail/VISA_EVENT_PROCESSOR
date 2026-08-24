@@ -199,6 +199,7 @@ is created which creates kafka source, dlq topic and dynamodb table.
 - Next is create event_producer.py , Tried to send few events to the topic and tested them successfully.
 - Let's try kafka consumer as well and see if we can read the produced messages.
 
+# Aug 23
 event_producer.py
 -   publishes normal events
 
@@ -216,3 +217,9 @@ persistence.py
 
 -    The missing part is dlq_producer.py . Let's write a sample producer and if it works perfectly then 
 integrated it with event_consumer.py so the consumer routes events based on the destination returned by event_processor.py
+
+-   Code pipeline implementation completed. Next: reliability and resilience.
+-   Reloabilty: By default kafka has automatic offset enabled. This is not ideal processing flow. If kafka commits teh offset before a successful write to DynamoDb, then the kafka thinks it processed teh event but dunamoDB never received it.
+This breaks teh requriement of flow should be resiliant.
+-   We need to commit the offset only after the successful processing to DunamoDB or DLQ topic.
+- We need to enable `enable_auto_commit=false` in event_consumer.py

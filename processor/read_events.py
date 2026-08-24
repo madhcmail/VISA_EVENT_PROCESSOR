@@ -14,7 +14,7 @@ table = dynamodb.Table(TABLE_NAME)
 response = table.query(
     KeyConditionExpression="target_client_id = :client_id",
     ExpressionAttributeValues={
-        ":client_id": "client-104"
+        ":client_id": "client-105"
     }
 )
 events = response.get("Items", [])

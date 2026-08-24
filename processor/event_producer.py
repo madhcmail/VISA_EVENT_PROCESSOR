@@ -8,15 +8,15 @@ print("Kafka producer created successfully.")
 topic = "events_incoming"
 
 event = {
-    "event_id": "evt-102",
+    "event_id": "evt-103",
     "event_type": "transaction_authorizer_event",
     "event_timestamp": "2026-08-23T12:00:00Z",
     "producer_id": "auth-service-01",
-    "target_client_id": "client-104",
+    "target_client_id": "client-105",
     "event_payload": {
         "transaction_id": "tx-101",
         "account_id": "acc-101",
-        "tran_amount": -100,
+        "tran_amount": 500,
         "currency": "USD"
     }
 }
