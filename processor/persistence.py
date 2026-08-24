@@ -7,7 +7,7 @@ AWS_REGION = "us-east-1"
 dynamodb = boto3.resource(
     "dynamodb",
     endpoint_url="http://localhost:8000",
-    region_name="us-east-1",
+    region_name=AWS_REGION,
     aws_access_key_id="dummy",
     aws_secret_access_key="dummy"
 )
@@ -15,7 +15,7 @@ dynamodb = boto3.resource(
 table = dynamodb.Table(TABLE_NAME)
 
 def persist_event(event):
-    # write event to DynamoDB
+    # Persist event to DynamoDB
 
     table.put_item(Item=event)
 
@@ -23,6 +23,7 @@ def persist_event(event):
 
 if __name__ == "__main__":
 
+    # Sample event for testing persistence locally.
     event = {
         "target_client_id": "client-99",
         "event_id": "evt-100",

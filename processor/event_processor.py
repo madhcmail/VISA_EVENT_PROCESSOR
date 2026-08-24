@@ -20,6 +20,7 @@ def process_event(event):
         event['validation_reason'] = 'VALID_RECORD'
 
     event['processed_timestamp'] = datetime.now(timezone.utc).isoformat()
+    
     # persist the enriched event
     persist_event(event)
 

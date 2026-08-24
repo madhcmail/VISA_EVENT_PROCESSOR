@@ -7,6 +7,7 @@ producer = KafkaProducer(bootstrap_servers=["localhost:9092"])
 
 topic="events_dlq"
 
+# send structurally invalid event to DLQ
 def send_to_dlq(event,reason):
     event["dlq_reason"] = reason
 
