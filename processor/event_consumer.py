@@ -23,7 +23,7 @@ try:
 
         if result['destination'] =="DLQ":
             send_to_dlq(event, result["reason"])
-
+        
         consumer.commit()
 
         print(result)

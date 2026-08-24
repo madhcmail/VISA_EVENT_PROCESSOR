@@ -1,5 +1,6 @@
 import boto3
-
+import pytest
+from unittest.mock import patch
 from processor.persistence import persist_event
 
 
@@ -55,3 +56,18 @@ def test_persist_event():
     assert stored_event["target_client_id"] == "client-test"
     assert stored_event["validation_status"] == "VALID"
     assert stored_event["validation_reason"] == "VALID_RECORD"
+
+# Check that a DynamoDB failure is returned to the caller
+# so the Kafka message can be retried.
+def test_persist_event_failure():
+
+    event = {
+        "target_client_id": "client-test",
+        "event_id": "evt-failure-001"
+    }
+    with patch(
+        "processor.persistence.table.put_item",
+        side_effect=Exception("DynamoDB unavailable")
+    ):
+        with pytest.raises(Exception, match="DynamoDB unavailable"):
+            persist_event(event)
