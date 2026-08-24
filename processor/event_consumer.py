@@ -5,10 +5,12 @@ from processor.dlq_producer import send_to_dlq
 
 
 
-consumer = KafkaConsumer("events_incoming",bootstrap_servers=['localhost:9092'],group_id = "event_consumer_group-01",
-                         auto_offset_reset="earliest", enable_auto_commit=False,
-                         key_deserializer=lambda key: key.decode("utf-8"), 
-                         value_deserializer=lambda value: json.loads(value.decode("utf-8")))
+consumer = KafkaConsumer("events_incoming",
+                         bootstrap_servers=['localhost:9092'],
+                         group_id = "event_consumer_group-01",
+                         auto_offset_reset="earliest", 
+                         enable_auto_commit=False,
+                         )
 
 
 print("Kafka consumer created successfully.")
@@ -17,13 +19,13 @@ try:
     for message in consumer:
         #print(f"key={message.key},value={message.value},partition={message.partition},offset={message.offset}")
  
-        event = message.value
-
+        event = json.loads(message.value.decode("utf-8"))
+        
         result = process_event(event)
 
         if result['destination'] =="DLQ":
             send_to_dlq(event, result["reason"])
-        
+
         consumer.commit()
 
         print(result)
