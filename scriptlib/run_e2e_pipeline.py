@@ -2,22 +2,20 @@ import json
 import time
 
 import boto3
-from kafka import KafkaConsumer, KafkaProducer
+from kafka import KafkaProducer
 
 
 KAFKA_BOOTSTRAP_SERVERS = ["localhost:9092"]
 INPUT_TOPIC = "events_incoming"
-DLQ_TOPIC = "events_dlq"
 
 DYNAMODB_ENDPOINT = "http://localhost:8000"
 DYNAMODB_REGION = "us-east-1"
 TABLE_NAME = "event_records"
 
+# Create Kafka producer.
+producer = KafkaProducer(bootstrap_servers=KAFKA_BOOTSTRAP_SERVERS)
 
-producer = KafkaProducer(
-    bootstrap_servers=KAFKA_BOOTSTRAP_SERVERS
-)
-
+# Connect to local DynamoDB.
 dynamodb = boto3.resource(
     "dynamodb",
     endpoint_url=DYNAMODB_ENDPOINT,
@@ -33,12 +31,14 @@ def send_event(event):
     key = event["target_client_id"].encode("utf-8")
     value = json.dumps(event).encode("utf-8")
 
+    # Send the event to Kafka.  
     future = producer.send(
         topic=INPUT_TOPIC,
         key=key,
         value=value
     )
 
+    # wait for Kafka to confirm
     metadata = future.get(timeout=10)
 
     print(
@@ -46,6 +46,26 @@ def send_event(event):
         f"partition={metadata.partition} "
         f"offset={metadata.offset}"
     )
+
+def wait_for_event(event, timeout=10):
+    # Wait for the consumer to persist the event.
+    deadline = time.time() + timeout
+
+    while time.time() < deadline:
+
+        response = table.get_item(
+            Key={
+                "target_client_id": event["target_client_id"],
+                "event_id": event["event_id"]
+            }
+        )
+
+        if "Item" in response:
+            return response["Item"]
+
+        time.sleep(0.5)
+
+    return None
 
 def test_valid_event():
     print("\n[1/2] Testing valid event...")
@@ -69,16 +89,11 @@ def test_valid_event():
     # Give the consumer a little time to process the event.
     time.sleep(2)
 
-    response = table.get_item(
-        Key={
-            "target_client_id": event["target_client_id"],
-            "event_id": event["event_id"]
-        }
+    stored_event = wait_for_event(event)
+
+    assert stored_event is not None, (
+        "Valid event was not persisted to DynamoDB"
     )
-
-    assert "Item" in response, "Valid event was not persisted to DynamoDB"
-
-    stored_event = response["Item"]
 
     assert stored_event["event_id"] == event["event_id"]
     assert stored_event["target_client_id"] == event["target_client_id"]
@@ -106,29 +121,22 @@ def test_business_invalid_event():
     }
 
     send_event(event)
+    stored_event = wait_for_event(event)
 
-    # Give the consumer time to process the event.
-    time.sleep(2)
-
-    response = table.get_item(
-        Key={
-            "target_client_id": event["target_client_id"],
-            "event_id": event["event_id"]
-        }
+    assert stored_event is not None, (
+        "Business-invalid event was not persisted to DynamoDB"
     )
-
-    assert "Item" in response, "Business-invalid event was not persisted to DynamoDB"
-    
-
-    stored_event = response["Item"]
 
     assert stored_event["event_id"] == event["event_id"]
     assert stored_event["target_client_id"] == event["target_client_id"]
     assert stored_event["validation_status"] == "INVALID"
-    assert (stored_event["validation_reason"]== "NON_POSITIVE_TRANSACTION_AMOUNT")
+    assert (
+        stored_event["validation_reason"]
+        == "NON_POSITIVE_TRANSACTION_AMOUNT"
+    )
 
     print("Business-invalid event persisted to DynamoDB")
-
+    
 
 
 def main():

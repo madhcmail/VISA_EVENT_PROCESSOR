@@ -123,37 +123,50 @@ Install dependencies:
 python3.12 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
+
 ```
-## Setup
+## Setup and run the pipeline
 
-Start Kafka and DynamoDB Local:
+`## Quick Start
 
-```docker compose up -d```
+### 1. Start local infrastructure
 
-Initialize Kafka topics and the DynamoDB table:
+```bash
+docker compose up -d
 
-```./scriptlib/pipeline_setup.sh```
+./scriptlib/pipeline_setup.sh
 
-## Run the Application
-
-Start the consumer:
-
-```python3.12 -m processor.event_consumer```
-
-In another terminal, send a sample event:
-
-```python3.12 processor.event_producer.py```
-
-For a successfully processed event, the consumer reports:
 ```
-destination=DYNAMODB
-validation_status=VALID
-validation_reason=VALID_RECORD
+### 2. Start the Event Processor
+```
+In a separate terminal:
+
+python3.12 -m processor.event_consumer
+
 ```
 
-To inspect persisted events:
+### 3. Run the end-to-end pipeline test
 
-```python3.12 -m processor.read_events```
+```
+In another terminal:
+
+python3.12 scriptlib/run_e2e_pipeline.py
+
+```
+
+### 4. Review persisted events
+
+```
+Once the above test is successful, read the persisted records from DynamoDB
+
+python3.12 -m processor.read_events
+
+```
+
+The E2E pipeline verifies valid and business-invalid event processing.
+
+Additional DLQ and failure-recovery scenarios are documented in
+[docs/manual-integration-tests.md.](https://github.com/madhcmail/VISA_EVENT_PROCESSOR/blob/master/docs/manual-integration-tests.md)
 
 
 ## Testing
@@ -175,17 +188,6 @@ Event routing
 DynamoDB persistence
 Persistence failure behavior
 ```
-
-### End-to-End Pipeline Test
-
-**With the consumer running:**
-```
-python3.12 scriptlib/run_e2e_pipeline.py
-```
-The E2E tests verify:
-
-1.  Valid event → DynamoDB
-2.  Business-invalid event → DynamoDB with INVALID status
 
 ### Manual Integration Tests
 
