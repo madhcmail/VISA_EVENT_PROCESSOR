@@ -223,3 +223,16 @@ integrated it with event_consumer.py so the consumer routes events based on the 
 This breaks teh requriement of flow should be resiliant.
 -   We need to commit the offset only after the successful processing to DunamoDB or DLQ topic.
 - We need to enable `enable_auto_commit=false` in event_consumer.py
+
+-   Scenerio 1: what if we reprocess the same event incase of commit failure.
+- kafka-delivery : at-least once
+- DynamoDB: since it uses composite key (target_client_id + event-id) provides Idempotency
+
+ Kafka process at-least once meaning any event may be delivered more than once but since dynamoDB uses composite key as
+ identifier does not create duplicate item. So reprocessing the same event will not create any duplicate entries in 
+ dynamoDB.
+
+- Created doc/manual-integration-tests.md file mentioning all the tests that have been done successfully.
+
+- Add python logging module and clean up print statements. I used Python's standard logging module for application-level logs. 
+

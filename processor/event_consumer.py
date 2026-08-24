@@ -1,8 +1,15 @@
 import json
+import logging
 from kafka import KafkaConsumer
 from processor.event_processor import process_event
 from processor.dlq_producer import send_to_dlq
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(message)s"
+)
+logging.getLogger("kafka").setLevel(logging.WARNING)
+logger = logging.getLogger(__name__)
 
 
 consumer = KafkaConsumer("events_incoming",
@@ -13,26 +20,37 @@ consumer = KafkaConsumer("events_incoming",
                          )
 
 
-print("Kafka consumer created successfully.")
+logger.info("Kafka consumer created successfully.")
 
 try:
     for message in consumer:
         #print(f"key={message.key},value={message.value},partition={message.partition},offset={message.offset}")
  
         event = json.loads(message.value.decode("utf-8"))
-        
-        result = process_event(event)
+        try:
+            result = process_event(event)
 
-        if result['destination'] =="DLQ":
-            send_to_dlq(event, result["reason"])
+            if result['destination'] =="DLQ":
+                send_to_dlq(event, result["reason"])
 
-        consumer.commit()
+            consumer.commit()
 
-        print(result)
+            logger.info(
+                "Event processed: destination=%s validation_status=%s validation_reason=%s",
+                result["destination"],
+                result.get("validation_status"),
+                result.get("validation_reason")
+                )
+        except Exception:
+            logger.exception(
+            "Event processing failed: event_id=%s",
+            event.get("event_id")
+            )
+            raise
 
 except KeyboardInterrupt:
-    print("Shutting down Kafka consumer...")
+    logger.info("Shutting down Kafka consumer...")
 
 finally:
     consumer.close()
-    print("Kafka consumer closed.")
+    logger.info("Kafka consumer closed.")
